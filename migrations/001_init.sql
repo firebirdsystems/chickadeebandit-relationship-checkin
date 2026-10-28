@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS app_relationship_checkin__submissions (
 );
 
 CREATE TABLE IF NOT EXISTS app_relationship_checkin__custom_questions (
-  id         TEXT PRIMARY KEY,
+  id         TEXT NOT NULL PRIMARY KEY,
   created_by TEXT NOT NULL,
   text       TEXT NOT NULL,
   session_id TEXT,
