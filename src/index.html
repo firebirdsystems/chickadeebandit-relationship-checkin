@@ -301,7 +301,14 @@ async function reveal() {
 }
 
 async function startNew() {
-  const ok = await hubConfirm({ message: "Start a fresh check-in?", description: "This clears your answers so you can go again. Your partner does the same on their side.", confirmLabel: "Start fresh" });
+  // Clearing takes these answers away from the partner too, and nothing records
+  // whether they have opened the app since both revealed, so always say so.
+  const ok = await hubConfirm({
+    message: "Start a fresh check-in?",
+    description: `This clears your answers so you can go again. ${partner?.name ?? "Your partner"} may not have read them yet, `
+      + "and won't be able to once you start fresh. They clear their own answers on their side.",
+    confirmLabel: "Start fresh",
+  });
   if (!ok) return;
   try {
     if (ME) await post("mutual-reveal", { action: "reset" });
