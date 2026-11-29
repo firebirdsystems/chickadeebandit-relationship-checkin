@@ -389,8 +389,10 @@ async function removeCustom(id) {
 function startPolling() {
   stopPolling();
   if (!ME) return;
-  pollTimer = setInterval(async () => {
-    try { await loadStatus(); route(); } catch {}
+  const timer = pollTimer = setInterval(async () => {
+    // Only while this is still the poll in use: an answer that arrives after
+    // it stopped must not replace the screen opened since.
+    try { await loadStatus(); if (pollTimer === timer) route(); } catch {}
   }, 5000);
 }
 function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
@@ -443,17 +445,21 @@ function renderSetup() {
           </label>`).join("") : `<p class="muted">No one else in the household yet.</p>`}
       </div>
       <button class="btn btn-block" data-save-partner ${others.length ? "" : "disabled"}>Connect</button>
+      ${partner ? `<button class="btn btn-ghost btn-block" data-choose-back style="margin-top:10px;">Go back</button>` : ""}
     </div>
   `, "setup");
 }
 
+// Also where an ended pairing lands, and the status read cannot tell the two
+// apart, so this says only what is true of both.
 function renderWaitingReciprocal() {
   return shell(`
     <div class="card center">
       <div class="waiting-emoji">${chickadee("waiting", { size: 72 })}</div>
-      <h2>Waiting for ${esc(partner?.name ?? "your partner")}</h2>
-      <p class="muted">You've chosen them. Once they choose you back, you can start your first check-in.</p>
+      <h2>Not connected with ${esc(partner?.name ?? "your partner")}</h2>
+      <p class="muted">You can start a check-in once you've both chosen each other. If they've already chosen you, or you want to pick someone else, choose again.</p>
       <button class="btn btn-ghost btn-sm" data-refresh style="margin-top:10px;">Check again</button>
+      <button class="btn btn-ghost btn-sm" data-choose-again style="margin-top:10px;">Choose again</button>
     </div>
   `, "waiting-reciprocal");
 }
@@ -574,6 +580,8 @@ document.addEventListener("click", (e) => {
   }
   if (t.classList.contains("load-error-retry")) { refresh(); return; }
   if (t.hasAttribute("data-refresh")) { loadStatusAndRoute(); return; }
+  if (t.hasAttribute("data-choose-again")) { stopPolling(); render(renderSetup()); return; }
+  if (t.hasAttribute("data-choose-back")) { error = ""; loadStatusAndRoute(); return; }
   if (t.hasAttribute("data-lockin")) { lockIn(); return; }
   if (t.hasAttribute("data-reveal")) { reveal(); return; }
   if (t.hasAttribute("data-start-new")) { startNew(); return; }
